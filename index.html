@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>كود كويز | Code Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #0a0e14;
+    --bg-soft: #0f1420;
+    --panel: #141b2b;
+    --panel-2: #1a2236;
+    --line: #232c42;
+    --text: #e8ecf4;
+    --muted: #7c88a3;
+    --accent: #58a6ff;
+    --good: #3fd18b;
+    --bad: #ff5d6c;
+    --gold: #f0b93d;
+    --radius: 16px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{height:100%;}
+  body{
+    background:
+      radial-gradient(circle at 15% 0%, #3e5c9c 0%, transparent 45%),
+      radial-gradient(circle at 100% 30%, #6140a9 0%, transparent 40%),
+      var(--bg);
+    color:var(--text);
+    font-family:'Cairo', sans-serif;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  .mono{ font-family:'JetBrains Mono', monospace; }
+
+  /* ---------- background grid texture ---------- */
+.grid-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+
+  background-image:
+    linear-gradient(rgba(88, 166, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(88, 166, 255, 0.045) 1px, transparent 1px);
+  background-size: 42px 42px;
+
+  /* Safari / Chrome */
+  -webkit-mask-image: radial-gradient(
+    ellipse at 50% 0%,
+    black 0%,
+    transparent 75%
+  );
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+
+  /* Standard */
+  mask-image: radial-gradient(
+    ellipse at 50% 0%,
+    black 0%,
+    transparent 75%
+  );
+  mask-repeat: no-repeat;
+  mask-size: 100% 100%;
+}
+
+  .app{ position:relative; z-index:1; max-width:1080px; margin:0 auto; padding: 28px 18px 60px; min-height:100vh; display:flex; flex-direction:column; }
+
+  /* ---------- top bar ---------- */
+  .topbar{ display:flex; align-items:center; justify-content:space-between; margin-bottom: 26px; flex-wrap:wrap; gap:10px;}
+  .brand{ display:flex; align-items:center; gap:12px; }
+  .brand-mark{
+    width:42px; height:42px; border-radius:10px;
+    background:linear-gradient(145deg, var(--accent), #8957ff);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'JetBrains Mono',monospace; font-weight:800; color:#0a0e14; font-size:18px;
+    box-shadow: 0 6px 18px rgba(88,166,255,.25);
+  }
+  .brand-text h1{ font-size:20px; font-weight:800; letter-spacing:.2px; }
+  .brand-text span{ font-size:12px; color:var(--muted); font-family:'JetBrains Mono',monospace; }
+  .author-tag{
+    font-family:'JetBrains Mono',monospace; font-size:11.5px; color:var(--muted);
+    background:var(--panel); border:1px solid var(--line); padding:7px 12px; border-radius:999px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .author-tag b{ color:var(--gold); font-weight:700; }
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--good); box-shadow:0 0 8px var(--good);}
+
+  /* ---------- screens ---------- */
+  .screen{ display:none; flex:1; }
+  .screen.active{ display:flex; flex-direction:column; animation: fadeUp .45s ease; }
+  @keyframes fadeUp{ from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+
+  /* ---------- HOME ---------- */
+  .hero{ text-align:center; padding: 18px 10px 34px; }
+  .hero .eyebrow{
+    font-family:'JetBrains Mono',monospace; font-size:12.5px; color:var(--accent);
+    letter-spacing:1.5px; margin-bottom:14px; display:inline-flex; align-items:center; gap:8px;
+    background:rgba(88,166,255,.08); border:1px solid rgba(88,166,255,.25); padding:6px 14px; border-radius:999px;
+  }
+  .hero h2{ font-size: clamp(26px, 5vw, 40px); font-weight:900; line-height:1.25; margin-bottom:10px; }
+  .hero h2 .hl{ color:var(--accent); }
+  .hero p{ color:var(--muted); font-size:15px; max-width:560px; margin:0 auto; line-height:1.9; }
+
+  .settings-row{ display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap; margin-bottom:22px; }
+  .settings-lbl{ color:var(--muted); font-size:12.5px; }
+  .mode-btns{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  .mode-btn{
+    font-family:'Cairo'; font-size:12.5px; background:var(--panel); border:1.5px solid var(--line); color:var(--muted);
+    padding:7px 14px; border-radius:999px; cursor:pointer; transition:.15s ease;
+  }
+  .mode-btn:hover{ color:var(--text); border-color:var(--accent); }
+  .mode-btn.active{ background:var(--accent); color:#04101f; border-color:var(--accent); font-weight:700; }
+
+  .overall-stats{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; max-width:640px; margin:0 auto 28px; }
+  .ov-box{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 6px; text-align:center; }
+  .ov-num{ font-family:'JetBrains Mono',monospace; font-weight:800; font-size:19px; color:var(--gold); }
+  .ov-lbl{ font-size:10.5px; color:var(--muted); margin-top:4px; }
+  @media (max-width:520px){ .overall-stats{ grid-template-columns:repeat(2,1fr); } }
+
+  .lang-grid{
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(155px,1fr)); gap:14px; margin-top:8px;
+  }
+  .lang-card{
+    position:relative; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius);
+    padding:18px 14px 16px; cursor:pointer; text-align:right; overflow:hidden;
+    transition: transform .18s ease, border-color .18s ease, background .18s ease;
+    border-inline-start: 4px solid var(--card-color, var(--accent));
+  }
+  .lang-card:hover{ transform: translateY(-4px); background:var(--panel-2); border-color:var(--card-color, var(--accent)); }
+  .lang-card:focus-visible{ outline:2px solid var(--card-color, var(--accent)); outline-offset:2px; }
+  .lang-card .file{
+    font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--muted); margin-bottom:10px; direction:ltr; text-align:left;
+  }
+  .lang-card .file b{ color:var(--card-color, var(--accent)); }
+  .lang-card .name{ font-weight:800; font-size:15.5px; margin-bottom:4px; }
+  .lang-card .count{ font-size:11.5px; color:var(--muted); font-family:'JetBrains Mono',monospace; }
+  .lang-card .best{
+    position:absolute; top:10px; left:10px; font-family:'JetBrains Mono',monospace; font-size:10.5px;
+    background:rgba(240,185,61,.12); color:var(--gold); border:1px solid rgba(240,185,61,.3);
+    padding:2px 7px; border-radius:999px; display:none;
+  }
+  .lang-card.has-best .best{ display:inline-block; }
+
+  .footer-note{ text-align:center; margin-top:34px; color:var(--muted); font-size:12.5px; line-height:1.9; }
+  .footer-note b{ color:var(--text); }
+
+  /* ---------- QUIZ SCREEN ---------- */
+  .quiz-top{ display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom:18px; flex-wrap:wrap; }
+  .back-btn{
+    background:var(--panel); border:1px solid var(--line); color:var(--muted); font-family:'Cairo';
+    padding:8px 14px; border-radius:10px; cursor:pointer; font-size:13px; display:flex; align-items:center; gap:6px;
+  }
+  .back-btn:hover{ color:var(--text); border-color:var(--accent); }
+  .qtag{
+    font-family:'JetBrains Mono',monospace; font-size:12px; padding:6px 12px; border-radius:999px;
+    background:color-mix(in srgb, var(--card-color) 16%, transparent); color:var(--card-color); border:1px solid color-mix(in srgb, var(--card-color) 40%, transparent);
+  }
+  .stat-pills{ display:flex; gap:8px; flex-wrap:wrap; }
+  .pill{ background:var(--panel); border:1px solid var(--line); padding:7px 12px; border-radius:10px; font-family:'JetBrains Mono',monospace; font-size:12.5px; display:flex; align-items:center; gap:6px;}
+  .pill .lbl{ color:var(--muted); }
+  .pill .val{ font-weight:700; }
+  .pill.score .val{ color:var(--gold); }
+  .pill.streak .val{ color:#ff9d5c; }
+
+  .progress-track{ height:6px; background:var(--panel); border-radius:99px; overflow:hidden; margin-bottom:22px; border:1px solid var(--line);}
+  .progress-fill{ height:100%; background:linear-gradient(90deg, var(--card-color), var(--accent)); width:0%; transition:width .35s ease; }
+
+  .timer-wrap{ display:flex; align-items:center; gap:10px; margin-bottom:18px; }
+  .timer-track{ flex:1; height:8px; background:var(--panel); border-radius:99px; overflow:hidden; border:1px solid var(--line); }
+  .timer-fill{ height:100%; width:100%; background:var(--good); border-radius:99px; transition: width 1s linear, background .3s ease; }
+  .timer-num{ font-family:'JetBrains Mono',monospace; font-weight:700; font-size:13px; min-width:30px; text-align:center; color:var(--muted); }
+
+  .question-card{
+    background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:26px 22px;
+    margin-bottom:20px; position:relative;
+  }
+  .question-card::before{
+    content:'>'; position:absolute; top:22px; inset-inline-start:20px; font-family:'JetBrains Mono',monospace; color:var(--card-color); font-weight:800; font-size:18px; opacity:.6;
+  }
+  .qtext{ font-size:18px; font-weight:700; line-height:1.8; padding-inline-start:28px; }
+
+  .options{ display:flex; flex-direction:column; gap:12px; }
+  .option{
+    background:var(--panel); border:1.5px solid var(--line); border-radius:12px; padding:15px 16px;
+    display:flex; align-items:center; gap:12px; cursor:pointer; font-size:15px; text-align:right;
+    transition: border-color .15s ease, background .15s ease, transform .1s ease;
+  }
+  .option:hover:not(.locked){ border-color:var(--card-color); background:var(--panel-2); }
+  .option .opt-text{ unicode-bidi: plaintext; }
+  .option .key{
+    font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--muted); width:22px; height:22px; border-radius:6px;
+    border:1px solid var(--line); display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .option.correct{ border-color:var(--good); background:rgba(63,209,139,.1); }
+  .option.correct .key{ background:var(--good); color:#06251a; border-color:var(--good); }
+  .option.wrong{ border-color:var(--bad); background:rgba(255,93,108,.1); }
+  .option.wrong .key{ background:var(--bad); color:#2a0507; border-color:var(--bad); }
+  .option.locked{ cursor:default; }
+  .option.dim{ opacity:.45; }
+
+  .next-row{ margin-top:20px; display:flex; justify-content:flex-end; }
+  .btn{
+    font-family:'Cairo'; font-weight:700; font-size:14.5px; padding:12px 26px; border-radius:11px; border:none; cursor:pointer;
+    background:var(--accent); color:#04101f; transition: transform .12s ease, opacity .12s ease;
+  }
+  .btn:hover{ transform:translateY(-2px); }
+  .btn:disabled{ opacity:.35; cursor:not-allowed; transform:none; }
+  .btn.ghost{ background:transparent; border:1.5px solid var(--line); color:var(--text); }
+  .btn.ghost:hover{ border-color:var(--accent); }
+
+  .hint-row{ margin-top:14px; font-size:13px; color:var(--muted); display:flex; align-items:center; gap:8px; font-family:'JetBrains Mono',monospace;}
+  kbd{ background:var(--panel-2); border:1px solid var(--line); border-radius:5px; padding:1px 7px; font-size:11px; }
+
+  /* ---------- RESULT SCREEN ---------- */
+  .result-card{
+    background:var(--panel); border:1px solid var(--line); border-radius:20px; padding:34px 26px; text-align:center; position:relative; overflow:hidden;
+  }
+  .result-card::after{
+    content:''; position:absolute; inset:0; background: radial-gradient(circle at 50% -10%, color-mix(in srgb, var(--card-color) 22%, transparent), transparent 60%); pointer-events:none;
+  }
+  .rank-badge{ font-family:'JetBrains Mono',monospace; font-size:12.5px; color:var(--card-color); border:1px solid color-mix(in srgb, var(--card-color) 45%, transparent); background:color-mix(in srgb, var(--card-color) 14%, transparent); padding:6px 16px; border-radius:999px; display:inline-block; margin-bottom:16px; }
+  .big-score{ font-family:'JetBrains Mono',monospace; font-size:56px; font-weight:800; color:var(--gold); line-height:1; margin-bottom:6px;}
+  .result-card h3{ font-size:22px; margin-bottom:6px; }
+  .result-card p.sub{ color:var(--muted); font-size:14px; margin-bottom:26px; }
+
+  .stats-row{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:26px; }
+  .stat-box{ background:var(--panel-2); border:1px solid var(--line); border-radius:12px; padding:14px 8px; }
+  .stat-box .num{ font-family:'JetBrains Mono',monospace; font-weight:800; font-size:20px; }
+  .stat-box .lbl{ font-size:11px; color:var(--muted); margin-top:4px; }
+
+  .actions-row{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:6px; }
+
+  .review-list{ text-align:right; margin-top:26px; border-top:1px dashed var(--line); padding-top:20px; }
+  .review-list h4{ font-size:14px; color:var(--muted); margin-bottom:14px; font-family:'JetBrains Mono',monospace; }
+  .review-item{ background:var(--panel-2); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:9px; font-size:13.5px; }
+  .review-item .rq{ margin-bottom:6px; font-weight:600; }
+  .review-item .ra{ color:var(--good); font-family:'JetBrains Mono',monospace; font-size:12.5px; }
+
+  .leaderboard{ margin-top:26px; text-align:right; }
+  .leaderboard h4{ font-size:14px; color:var(--muted); margin-bottom:12px; font-family:'JetBrains Mono',monospace; }
+  .lb-row{ display:flex; align-items:center; justify-content:space-between; background:var(--panel-2); border:1px solid var(--line); padding:10px 14px; border-radius:10px; margin-bottom:8px; font-size:13.5px;}
+  .lb-row .lb-rank{ font-family:'JetBrains Mono',monospace; color:var(--muted); width:26px; }
+  .lb-row.me{ border-color:var(--gold); }
+
+  .confetti{ position:fixed; top:-10px; z-index:5; pointer-events:none; border-radius:2px; }
+
+  @media (max-width:520px){
+    .stats-row{ grid-template-columns:repeat(2,1fr); }
+    .big-score{ font-size:44px; }
+  }
+
+  ::selection{ background:var(--accent); color:#04101f; }
+  .sr-only{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0,0,0,0); }
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark">&lt;/&gt;</div>
+      <div class="brand-text">
+        <h1>كود كويز</h1>
+        <span class="mono">// learn 20 languages, one question at a time</span>
+      </div>
+    </div>
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <button class="author-tag" id="btnSound" style="cursor:pointer;">🔊 الصوت</button>
+      <div class="author-tag"><span class="dot"></span> جميع الحقوق محفوظة لـ <b>أسدالدين صلاح وهبه</b></div>
+    </div>
+  </div>
+
+  <!-- HOME SCREEN -->
+  <div class="screen active" id="screen-home">
+    <div class="hero">
+      <div class="eyebrow mono">20 LANGUAGE · 400 QUESTION</div>
+      <h2>اختبر نفسك في <span class="hl">أي لغة برمجة</span><br> تحبها</h2>
+      <p>اختر لغة من العشرين، جاوب على 20 سؤال بوقت محدود، واجمع أعلى نقاط ممكنة. كل محاولة أسئلتها وخياراتها تترتب بشكل مختلف.</p>
+    </div>
+    <div class="settings-row">
+      <span class="settings-lbl mono">⏱ وضع الاختبار:</span>
+      <div class="mode-btns" id="modeBtns">
+        <button class="mode-btn" data-time="15">سريع (15s)</button>
+        <button class="mode-btn active" data-time="20">عادي (20s)</button>
+        <button class="mode-btn" data-time="30">مريح (30s)</button>
+        <button class="mode-btn" data-time="0">تدريب (بدون وقت)</button>
+      </div>
+    </div>
+
+    <div class="overall-stats" id="overallStats" style="display:none;">
+      <div class="ov-box"><div class="ov-num" id="ovAttempts">0</div><div class="ov-lbl">محاولة أُنجزت</div></div>
+      <div class="ov-box"><div class="ov-num" id="ovBest">0</div><div class="ov-lbl">أعلى نقاط مسجّلة</div></div>
+      <div class="ov-box"><div class="ov-num" id="ovLangs">0</div><div class="ov-lbl">لغة تم تجربتها</div></div>
+      <div class="ov-box"><div class="ov-num" id="ovAvg">0%</div><div class="ov-lbl">متوسط الدقة</div></div>
+    </div>
+
+    <div class="lang-grid" id="langGrid"></div>
+    <div class="footer-note">صُممت هذه المنظومة التعليمية وبُرمجت بالكامل بواسطة <b>أسدالدين صلاح وهبه</b> — جميع الحقوق محفوظة © 2026</div>
+  </div>
+
+  <!-- QUIZ SCREEN -->
+  <div class="screen" id="screen-quiz">
+    <div class="quiz-top">
+      <button class="back-btn" id="btnBack">→ رجوع للغات</button>
+      <span class="qtag mono" id="langTag">HTML</span>
+      <div class="stat-pills">
+        <div class="pill score"><span class="lbl">النقاط</span><span class="val" id="scoreVal">0</span></div>
+        <div class="pill streak"><span class="lbl">متتالية</span><span class="val" id="streakVal">0</span></div>
+        <div class="pill"><span class="lbl">السؤال</span><span class="val" id="qIndexVal">1/20</span></div>
+      </div>
+    </div>
+
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+    <div class="timer-wrap">
+      <span class="timer-num mono" id="timerNum">20</span>
+      <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+    </div>
+
+    <div class="question-card">
+      <div class="qtext" id="questionText">...</div>
+    </div>
+
+    <div class="options" id="optionsWrap"></div>
+
+    <div class="hint-row"><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> لاختيار الإجابة &nbsp;·&nbsp; <kbd>Enter</kbd> للمتابعة</div>
+
+    <div class="next-row">
+      <button class="btn" id="btnNext" disabled>السؤال التالي</button>
+    </div>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div class="screen" id="screen-result">
+    <div class="result-card">
+      <span class="rank-badge mono" id="rankBadge">RANK</span>
+      <div class="big-score mono" id="finalScore">0</div>
+      <h3 id="resultTitle">أحسنت!</h3>
+      <p class="sub" id="resultSub">أنهيت اختبار HTML</p>
+
+      <div class="stats-row">
+        <div class="stat-box"><div class="num" id="statCorrect">0/20</div><div class="lbl">إجابات صحيحة</div></div>
+        <div class="stat-box"><div class="num" id="statAcc">0%</div><div class="lbl">نسبة الدقة</div></div>
+        <div class="stat-box"><div class="num" id="statStreak">0</div><div class="lbl">أفضل متتالية</div></div>
+        <div class="stat-box"><div class="num" id="statTime">0s</div><div class="lbl">متوسط زمن الإجابة</div></div>
+      </div>
+
+      <div class="actions-row">
+        <button class="btn" id="btnRetry">إعادة المحاولة</button>
+        <button class="btn ghost" id="btnOther">لغة أخرى</button>
+        <button class="btn ghost" id="btnCert" style="display:none;">🏆 عرض شهادة الإتمام</button>
+        <button class="btn ghost" id="btnShare">📋 نسخ النتيجة للمشاركة</button>
+      </div>
+
+      <div class="review-list" id="reviewList" style="display:none;">
+        <h4 class="mono">// الأسئلة التي أخطأت بها</h4>
+        <div id="reviewItems"></div>
+      </div>
+
+      <div class="leaderboard">
+        <h4 class="mono">// أفضل نتائجك في هذه الجلسة (لهذه اللغة)</h4>
+        <div id="lbItems"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ============================================================
+   بيانات الأسئلة: 20 لغة × 20 سؤال
+   كل سؤال: q = نص السؤال, a = [الإجابة الصحيحة, خطأ1, خطأ2]
+   ============================================================ */
+const LANGS = [
+{id:'html', name:'HTML', ext:'index.html', color:'#E34F26', q:[
+["اختصار HTML يعني؟",["HyperText Markup Language","High Text Machine Language","Hyper Transfer Markup Language"]],
+["أي وسم يستخدم لأكبر عنوان؟",["<h1>","<head>","<header>"]],
+["ما الوسم المستخدم لإنشاء رابط؟",["<a>","<link>","<href>"]],
+["ما الوسم المستخدم لإدراج صورة؟",["<img>","<picture>","<src>"]],
+["أي وسم يحتوي بيانات meta وtitle للصفحة؟",["<head>","<body>","<meta>"]],
+["أي خاصية تحدد مسار ملف الصورة؟",["src","href","alt"]],
+["ما الوسم المستخدم لإنشاء قائمة غير مرتبة؟",["<ul>","<ol>","<li>"]],
+["ما الوسم المستخدم لإنشاء جدول؟",["<table>","<tab>","<grid>"]],
+["أي وسم يستخدم لإدخال نص من المستخدم؟",["<input>","<text>","<field>"]],
+["كيف تكتب تعليقاً في HTML؟",["<!-- تعليق -->","// تعليق","/* تعليق */"]],
+["ما الوسم الأساسي الذي يحوي كل عناصر صفحة HTML؟",["<html>","<page>","<doc>"]],
+["أي خاصية تعرض نصاً بديلاً عند فشل تحميل الصورة؟",["alt","title","desc"]],
+["ما الوسم المستخدم لإنشاء نموذج (form)؟",["<form>","<input>","<submit>"]],
+["أي وسم يستخدم لكتابة فقرة نصية؟",["<p>","<para>","<text>"]],
+["ما الوسم المستخدم لإدراج فاصل أفقي؟",["<hr>","<br>","<line>"]],
+["ما الوسم المستخدم للانتقال لسطر جديد؟",["<br>","<hr>","<nl>"]],
+["ما امتداد الملف الذي تُحفظ به صفحة HTML عادةً؟",[".html",".doc",".txt"]],
+["أي عنصر يستخدم لتضمين فيديو داخل الصفحة؟",["<video>","<media>","<movie>"]],
+["أي خاصية تحدد معرّفاً فريداً للعنصر؟",["id","class","name"]],
+["ما الوسم المستخدم لعناصر القائمة المرتبة؟",["<ol>","<ul>","<li>"]],
+]},
+{id:'css', name:'CSS', ext:'style.css', color:'#264DE4', q:[
+["اختصار CSS يعني؟",["Cascading Style Sheets","Creative Style System","Computer Style Sheets"]],
+["أي خاصية تغيّر لون خلفية عنصر؟",["background-color","color","bg-color"]],
+["أي خاصية تغيّر لون النص؟",["color","text-color","font-color"]],
+["أي وحدة قياس نسبية لحجم الخط؟",["em","px","cm"]],
+["أي خاصية تحدد المسافة الداخلية للعنصر؟",["padding","margin","border"]],
+["أي خاصية تحدد المسافة الخارجية للعنصر؟",["margin","padding","spacing"]],
+["أي محدد (selector) يستهدف عنصراً بمعرّف معين؟",["#id",".class","*"]],
+["أي محدد يستهدف عنصراً بصنف (class) معين؟",[".class","#id","element"]],
+["أي خاصية تعرض العناصر بمرونة بجانب بعضها؟",["display: flex","display: block","display: none"]],
+["أي خاصية تخفي عنصراً تماماً وتزيل مساحته؟",["display: none","visibility: hidden","opacity: 0"]],
+["أي خاصية تستخدم لتدوير عنصر؟",["transform: rotate()","rotate()","spin()"]],
+["أي خاصية تحدد حجم الخط؟",["font-size","text-size","size"]],
+["أي خاصية تحدد سُمك الخط (عريض)؟",["font-weight","font-bold","weight"]],
+["أي وحدة قياس تعتمد على عرض نافذة العرض (viewport)؟",["vw","em","pt"]],
+["أي خاصية ترتب العناصر في شبكة (grid)؟",["display: grid","display: table","display: flex"]],
+["أي خاصية تضيف حدوداً حول عنصر؟",["border","outline","frame"]],
+["أي خاصية تجعل زوايا العنصر مستديرة؟",["border-radius","border-round","corner-radius"]],
+["كيف تستهدف كل عناصر <p> داخل <div> في CSS؟",["div p","div.p","div,p"]],
+["أي خاصية تتحكم بالمسافة بين أسطر النص؟",["line-height","line-spacing","text-height"]],
+["أي قيمة لـ position تجعل العنصر ثابتاً بالنسبة لنافذة العرض كاملة؟",["fixed","static","inherit"]],
+]},
+{id:'js', name:'JavaScript', ext:'app.js', color:'#F0DB4F', q:[
+["كيف تعلن متغيراً قابلاً لإعادة التعيين في JS الحديثة؟",["let","var فقط","const"]],
+["أي دالة تطبع قيمة في الكونسول؟",["console.log()","print()","echo()"]],
+["أي عامل يقارن القيمة والنوع معاً بدقة؟",["===","==","="]],
+["كيف تكتب دالة سهمية (arrow function)؟",["() => {}","function=>()","=> function()"]],
+["أي كلمة تعلن ثابتاً لا يمكن إعادة تعيينه؟",["const","let","var"]],
+["أي دالة تحول نصاً إلى عدد صحيح؟",["parseInt()","toInt()","Number.parse()"]],
+["أي طريقة تضيف عنصراً لنهاية مصفوفة؟",["push()","add()","append()"]],
+["ماذا يعيد typeof لمتغير نصي؟",['"string"','"text"','"str"']],
+["أي طريقة تنشئ مصفوفة جديدة تحتوي فقط العناصر المطابقة لشرط؟",["filter()","map()","reduce()"]],
+["أي طريقة تطبق دالة على كل عنصر وتعيد مصفوفة جديدة بنفس الطول؟",["map()","filter()","forEach()"]],
+["ما الطريقة الحديثة للتعامل مع الكود غير المتزامن بشكل مقروء؟",["async/await","sync/wait","thread"]],
+["ماذا يعيد typeof null؟",['"object"','"null"','"undefined"']],
+["كيف تنشئ وعداً (Promise) جديداً؟",["new Promise()","Promise.new()","async Promise()"]],
+["أي دالة تحول نص JSON إلى كائن JavaScript؟",["JSON.parse()","JSON.toObject()","JSON.decode()"]],
+["أي دالة تحول كائن JavaScript إلى نص JSON؟",["JSON.stringify()","JSON.parse()","JSON.encode()"]],
+["ماذا يعني NaN اختصاراً؟",["Not a Number","No a Number","Null and Number"]],
+["كيف تصل لعنصر HTML باستخدام معرّفه؟",["document.getElementById()","document.get()","document.find()"]],
+["أي بنية تستخدم لالتقاط الأخطاء ومعالجتها؟",["try/catch","error/handle","catch/fix"]],
+["ما الفرق بين == و===؟",["== يقارن القيمة فقط بدون النوع","== يقارن النوع فقط","متطابقان تماماً"]],
+["أي دالة تجدول تنفيذ كود مرة واحدة بعد فترة زمنية؟",["setTimeout()","delay()","wait()"]],
+]},
+{id:'python', name:'Python', ext:'main.py', color:'#3776AB', q:[
+["كيف تطبع نصاً في بايثون؟",["print()","echo()","console.log()"]],
+["ما الرمز المستخدم للتعليق بسطر واحد؟",["#","//","/* */"]],
+["أي كلمة تُستخدم لتعريف دالة؟",["def","func","function"]],
+["أي نوع بيانات يخزن عناصر مرتبة وغير قابلة للتغيير؟",["tuple","list","set"]],
+["كيف تنشئ قائمة (list) فارغة؟",["[]","{}","()"]],
+["كيف تنشئ قاموساً (dictionary) فارغاً؟",["{}","[]","()"]],
+["أي عامل ينفذ قسمة صحيحة بدون باقٍ؟",["//","/","%"]],
+["أي عامل يعيد باقي القسمة؟",["%","//","mod"]],
+["ما الكلمة المستخدمة لاستيراد مكتبة؟",["import","include","require"]],
+["ما الكلمة المستخدمة للتحقق من شرط؟",["if","when","check"]],
+["أي حلقة تكرر عملاً عدد مرات محدد باستخدام range؟",["for","while","loop"]],
+["أي دالة تعيد طول قائمة أو نص؟",["len()","length()","size()"]],
+["ما الكلمة المستخدمة لتعريف كلاس؟",["class","struct","object"]],
+["ما اسم الدالة الخاصة بالمُنشئ داخل الكلاس؟",["__init__","__new__","__start__"]],
+["أي مكتبة شهيرة تُستخدم لتحليل البيانات؟",["pandas","numjs","dataly"]],
+["كيف تحول نصاً إلى عدد صحيح؟",["int()","integer()","toInt()"]],
+["ما الكلمة المستخدمة للتعامل مع الاستثناءات؟",["try/except","try/catch","catch/error"]],
+["ما الذي يحدد الكتلة البرمجية في بايثون بدلاً من الأقواس؟",["المسافة البادئة (indentation)","الأقواس {}","الفاصلة المنقوطة ;"]],
+["أي دالة تعيد نوع المتغير؟",["type()","typeof()","kind()"]],
+["كيف تنشئ مجموعة (set) من عناصر فريدة؟",["set()","list()","tuple()"]],
+]},
+{id:'java', name:'Java', ext:'Main.java', color:'#ED8B00', q:[
+["ما الدالة التي تمثل نقطة بداية برنامج جافا؟",["main()","start()","init()"]],
+["كيف تطبع نصاً في جافا؟",["System.out.println()","print()","console.log()"]],
+["جافا لغة...؟",["مترجمة وتعمل على JVM","مفسرة فقط","لا تحتاج ترجمة"]],
+["ما الكلمة المستخدمة لتعريف كلاس؟",["class","struct","object"]],
+["أي نوع بيانات يخزن عدداً صحيحاً؟",["int","integer","num"]],
+["كيف تنشئ كائناً من كلاس؟",["new","create","make"]],
+["ما الكلمة المفتاحية للوراثة من كلاس آخر؟",["extends","implements","inherits"]],
+["ما الكلمة المستخدمة لتطبيق واجهة (interface)؟",["implements","extends","interface only"]],
+["ما الكلمة التي تمنع تعديل قيمة متغير بعد تعيينها؟",["final","const","static"]],
+["ما الكلمة التي تشير إلى عضو ينتمي للكلاس وليس للكائن؟",["static","final","public"]],
+["أي هيكل بيانات يخزن عناصر مرتبة ويسمح بالتكرار؟",["ArrayList","HashSet","HashMap"]],
+["ما البنية المستخدمة للتعامل مع الاستثناءات؟",["try/catch","try/except","catch/error"]],
+["ما امتداد ملفات الكود المصدري في جافا؟",[".java",".class",".jar"]],
+["أي ملف ينتج بعد ترجمة كود جافا؟",[".class",".java",".exe"]],
+["ما الكلمة التي تمنع وراثة كلاس بالكامل؟",["final","static","private"]],
+["أي مستوى وصول يجعل العضو مرئياً فقط داخل نفس الكلاس؟",["private","public","protected"]],
+["ما الفرق بين == وequals() عند مقارنة النصوص؟",["equals() تقارن المحتوى و== تقارن المرجع","== تقارن المحتوى فقط","equals() تقارن المرجع فقط"]],
+["ما الكلمة المستخدمة لتعريف دالة مجردة داخل كلاس مجرد؟",["abstract","virtual","interface"]],
+["ما الكلمة التي تضمن تنفيذ كود بغض النظر عن حدوث استثناء؟",["finally","catch","end"]],
+["ما نوع البيانات المنطقي في جافا؟",["boolean","bool","bit"]],
+]},
+{id:'c', name:'C', ext:'main.c', color:'#A8B9CC', q:[
+["ما الدالة التي تمثل نقطة بداية برنامج C؟",["main()","start()","begin()"]],
+["أي دالة تستخدم للطباعة؟",["printf()","print()","cout"]],
+["ما الرمز المستخدم لإنهاء كل جملة؟",[";",".",":"]],
+["كيف تعرّف ثابتاً في C بشكل شائع؟",["#define","const فقط","final"]],
+["أي مكتبة قياسية تحوي printf وscanf؟",["stdio.h","stdlib.h","string.h"]],
+["أي عامل يستخدم للحصول على عنوان متغير في الذاكرة؟",["&","*","#"]],
+["أي عامل يستخدم للوصول لقيمة مؤشر (تفكيكه)؟",["*","&","%"]],
+["أي دالة تستخدم لتخصيص ذاكرة ديناميكياً؟",["malloc()","alloc()","new()"]],
+["أي دالة تستخدم لتحرير الذاكرة المخصصة؟",["free()","delete()","release()"]],
+["أي نوع بيانات يخزن حرفاً واحداً؟",["char","string","text"]],
+["ماذا تعني %d داخل printf؟",["عدد صحيح","نص","فاصلة عائمة"]],
+["ماذا تعني %s داخل printf؟",["نص (سلسلة أحرف)","عدد صحيح","حرف"]],
+["أي هيكل بيانات يخزن عناصر من نفس النوع بترتيب؟",["Array","Struct","Union"]],
+["ما الكلمة المستخدمة لتعريف بنية مخصصة تجمع أنواع بيانات مختلفة؟",["struct","class","record"]],
+["أي عامل منطقي يعني AND؟",["&&","||","!"]],
+["أي عامل منطقي يعني OR؟",["||","&&","!"]],
+["ما ناتج 5 % 2 في لغة C؟",["1","2","0"]],
+["أي حلقة تنفذ الشيفرة مرة واحدة على الأقل قبل فحص الشرط؟",["do-while","while","for"]],
+["ما الكلمة المستخدمة للخروج من حلقة قبل انتهائها؟",["break","stop","exit"]],
+["ما الكلمة المستخدمة لتخطي التكرار الحالي والانتقال للتالي؟",["continue","skip","next"]],
+]},
+{id:'cpp', name:'++C', ext:'main.cpp', color:'#00599C', q:[
+["لغة C++ هي امتداد للغة؟",["C","Java","Python"]],
+["ما الدالة التي تمثل نقطة بداية البرنامج؟",["main()","start()","init()"]],
+["أي عامل يستخدم لأخذ إدخال من المستخدم؟",["cin","scanf","input"]],
+["أي عامل يستخدم للطباعة؟",["cout","printf","print"]],
+["ما الكلمة المستخدمة لتعريف كلاس؟",["class","struct فقط","object"]],
+["ما هو المُنشئ (constructor)؟",["دالة تُستدعى تلقائياً عند إنشاء كائن","دالة تُستدعى عند حذف كائن","دالة عادية بأي اسم"]],
+["ما الصياغة المستخدمة للوراثة في C++؟",[": public","extends","implements"]],
+["ما اسم الدالة التي تُستدعى تلقائياً عند حذف كائن؟",["Destructor","Constructor","Cleaner"]],
+["ما اسم السماح بوجود عدة دوال بنفس الاسم وبارامترات مختلفة؟",["Overloading","Overriding","Inheritance"]],
+["أي مكتبة قياسية توفر هياكل بيانات جاهزة مثل vector؟",["STL","stdlib","iostream"]],
+["ما الفرق الافتراضي بين struct وclass في C++؟",["الوصول الافتراضي public في struct وprivate في class","لا فرق إطلاقاً","struct لا يدعم الدوال"]],
+["أي هيكل بيانات ديناميكي يشبه المصفوفة لكن حجمه متغير؟",["vector","array","list فقط"]],
+["أي عامل يستخدم لتخصيص ذاكرة ديناميكياً في C++؟",["new","malloc فقط","alloc"]],
+["ما الكلمة التي تحرر الذاكرة المخصصة بـ new؟",["delete","free","remove"]],
+["ما اسم النطاق القياسي الذي يحتوي cout وcin؟",["std","io","core"]],
+["ما الكلمة التي تجعل دالة قابلة لإعادة تعريفها في كلاس وارث؟",["virtual","override فقط","abstract"]],
+["أي عامل يستخدم للوصول لعضو داخل نطاق مثل std::cout؟",["::",".","->"]],
+["ما الكلمة التي تسمح بكتابة دالة أو كلاس عام يعمل مع أنواع بيانات متعددة؟",["template","generic","any"]],
+["ما نوع البيانات المنطقي في C++؟",["bool","boolean","bit"]],
+["ما الفرق بين مؤشر (pointer) ومرجع (reference)؟",["المرجع لا يمكن أن يكون فارغاً بعكس المؤشر","لا فرق بينهما إطلاقاً","المؤشر لا يمكن تغييره أبداً"]],
+]},
+{id:'csharp', name:'#C', ext:'Program.cs', color:'#239120', q:[
+["أي شركة طورت لغة C#؟",["Microsoft","Google","Oracle"]],
+["ما الدالة التي تمثل نقطة بداية البرنامج؟",["Main()","main()","start()"]],
+["أي دالة تستخدم للطباعة في الكونسول؟",["Console.WriteLine()","print()","echo()"]],
+["على أي منصة تعمل C# بشكل أساسي؟",[".NET","JVM","V8"]],
+["ما الكلمة المستخدمة لتعريف كلاس؟",["class","struct فقط","object"]],
+["ما الصياغة المستخدمة للوراثة من كلاس؟",[": (نقطتان رأسيتان)","extends","implements"]],
+["كيف تعرّف خاصية (property) بشكل مختصر؟",["get; set;","getProp()","property()"]],
+["أي نوع بيانات يخزن نصاً؟",["string","char","text"]],
+["ما البنية المستخدمة للتعامل مع الاستثناءات؟",["try/catch","try/except","catch/error"]],
+["ما الكلمة التي تمنع تعديل قيمة متغير بعد تعيينه الأول؟",["readonly","static","sealed"]],
+["ما الكلمة التي تمنع وراثة كلاس بالكامل؟",["sealed","final","static"]],
+["أي هيكل بيانات مفتاح-قيمة شائع في C#؟",["Dictionary","List","Array"]],
+["أي عامل يستخدم للتحقق من قيمة null وتوفير بديل بأمان؟",["?? (null-coalescing)","?!","!!"]],
+["ما الكلمة المستخدمة لتعريف واجهة (interface)؟",["interface","abstract","protocol"]],
+["ما امتداد ملفات الكود المصدري في C#؟",[".cs",".cpp",".java"]],
+["ما الكلمة المستخدمة لتنفيذ كود بشكل غير متزامن؟",["async/await","thread/wait","sync/run"]],
+["ما الكلمة التي تعرّف بنية قيمة خفيفة الوزن (value type)؟",["struct","class","record فقط"]],
+["ما اسم أداة إدارة الحزم الرسمية لـ.NET؟",["NuGet","npm","pip"]],
+["ما الكلمة المستخدمة لتعريف تعداد (enum)؟",["enum","set","list"]],
+["ما الكلمة التي تشير إلى عضو ينتمي للكلاس نفسه وليس للكائن؟",["static","const","sealed"]],
+]},
+{id:'php', name:'PHP', ext:'index.php', color:'#777BB4', q:[
+["ما الرمز الذي يبدأ به كود PHP؟",["<?php","<php>","<script php>"]],
+["كيف تُعلن متغيراً في PHP؟",["$var","var $","let var"]],
+["أي دالة/بنية تستخدم للطباعة؟",["echo","print_line()","console.log()"]],
+["ما الرمز المستخدم لإنهاء الجملة؟",[";",".",":"]],
+["تُستخدم PHP غالباً في؟",["تطوير الويب من جانب الخادم","تطبيقات الموبايل فقط","الذكاء الاصطناعي فقط"]],
+["أي عامل يستخدم لدمج نصين (concatenation)؟",[".","+","&"]],
+["أي دالة تحسب عدد عناصر مصفوفة؟",["count()","len()","length()"]],
+["أي نوع مصفوفة يربط مفاتيح نصية بقيم؟",["associative array","indexed array","list"]],
+["أي دالة تحول نص JSON إلى مصفوفة PHP؟",["json_decode()","json_parse()","decode_json()"]],
+["أي دالة تحول مصفوفة PHP إلى نص JSON؟",["json_encode()","json_stringify()","encode_json()"]],
+["أي عامل مقارنة صارم (يقارن النوع والقيمة معاً)؟",["===","==","="]],
+["ما الكلمة المستخدمة لتعريف دالة؟",["function","func","def"]],
+["أي إطار عمل شهير مبني على PHP؟",["Laravel","Django","Rails"]],
+["أي كلاس يستخدم للاتصال بقاعدة بيانات بأسلوب حديث؟",["PDO","mysql_connect_new","db_connect"]],
+["ما البنية المستخدمة للتعامل مع الاستثناءات؟",["try/catch","try/except","catch/error"]],
+["أي نظام إدارة محتوى شهير مبني بـ PHP؟",["WordPress","Django CMS","Rails CMS"]],
+["أي دالة تتحقق من وجود مفتاح داخل مصفوفة؟",["array_key_exists()","key_exists_array()","has_key()"]],
+["أي متغير عام يحتوي بيانات النموذج المُرسلة بطريقة POST؟",["$_POST","$_FORM","$_DATA"]],
+["ما امتداد ملفات PHP؟",[".php",".phtml فقط",".pp"]],
+["ما الكلمة المستخدمة لتعريف كلاس؟",["class","struct","object"]],
+]},
+{id:'ruby', name:'Ruby', ext:'main.rb', color:'#CC342D', q:[
+["من صمم لغة Ruby؟",["يوكيهيرو ماتسوموتو","جيمس جوسلينج","جايدو فان روسوم"]],
+["أي دالة تطبع نصاً مع سطر جديد؟",["puts","echo","print_line"]],
+["ما الكلمة المستخدمة لتعريف دالة؟",["def","func","function"]],
+["ما إطار عمل الويب الأشهر المبني بـ Ruby؟",["Ruby on Rails","Django","Laravel"]],
+["ما الكلمة التي تنهي كتلة كود مثل def أو if أو class؟",["end","endif","stop"]],
+["ما الرمز الذي يسبق متغيراً على مستوى الكائن (instance variable)؟",["@var","$var","#var"]],
+["ما الرمز الذي يسبق متغيراً عاماً (global)؟",["$var","@var","#var"]],
+["أي طريقة تكرر كتلة كود عدداً معيناً من المرات؟",["times","repeat","loop"]],
+["ما الكلمة المستخدمة لتعريف كلاس؟",["class","struct","object"]],
+["أي طريقة تحول مصفوفة إلى نص واحد بفاصل معين؟",["join","merge","concat"]],
+["ما البنية المستخدمة للتعامل مع الاستثناءات؟",["begin/rescue","try/catch","catch/error"]],
+["كيف تبدأ كتابة رمز (Symbol) في روبي؟",[":","@","$"]],
+["أي طريقة تعيد نسخة مرتبة من مصفوفة؟",["sort","order","arrange"]],
+["ما الكلمة الشرطية التي تكتب بعد الجملة مباشرة بمعنى 'إلا إذا'؟",["unless","ifnot","notif"]],
+["أي طريقة تضيف عنصراً لنهاية مصفوفة؟",["push أو <<","add","append"]],
+["ما شكل الكتل (blocks) الشائعة في روبي؟",["do...end أو { }","begin...end فقط","start...stop"]],
+["أي دالة تعيد عدد عناصر مصفوفة؟",["length أو size","count_items","total"]],
+["ما الكلمة المستخدمة لتضمين وحدة (module) داخل كلاس؟",["include","import","require_module"]],
+["ما اسم أداة إدارة الحزم الرسمية لروبي؟",["RubyGems","npm","pip"]],
+["أي طريقة تستخدم للتكرار على عناصر مصفوفة؟",["each","forEach","loopEach"]],
+]},
+{id:'swift', name:'Swift', ext:'main.swift', color:'#FA7343', q:[
+["أي شركة طورت لغة Swift؟",["Apple","Google","Microsoft"]],
+["ما الكلمة المستخدمة لتعريف ثابت؟",["let","const","final"]],
+["ما الكلمة المستخدمة لتعريف متغير قابل للتغيير؟",["var","let","def"]],
+["أي دالة تستخدم للطباعة؟",["print()","println()","echo()"]],
+["تُستخدم Swift أساساً لتطوير؟",["تطبيقات iOS وmacOS","تطبيقات أندرويد","تطبيقات ويب فقط"]],
+["ما اسم النوع الذي يمثل قيمة قد تكون فارغة (nil)؟",["Optional","Nullable","Maybe"]],
+["أي رمز يستخدم لفك تغليف Optional بقوة (بشكل خطر)؟",["!","?","#"]],
+["أي رمز يستخدم للوصول الآمن لقيمة Optional؟",["?","!","&"]],
+["ما الكلمة المستخدمة لتعريف دالة في Swift؟",["func","def","function"]],
+["أي هيكل يشبه الكلاس لكنه من نوع قيمة (value type)؟",["struct","class","enum فقط"]],
+["ما البنية المستخدمة للتعامل مع الأخطاء في Swift؟",["do/catch","try/except","catch/error"]],
+["ما الكلمة التي تسبق استدعاء دالة يمكن أن ترمي خطأ؟",["try","catch","throw فقط"]],
+["ما الكلمة المستخدمة لتعريف بروتوكول (يشبه interface)؟",["protocol","interface","abstract"]],
+["ما اسم إطار واجهة المستخدم الحديث من آبل المبني بلغة Swift؟",["SwiftUI","UIKitX","SwiftView"]],
+["كيف تُكتب الدوال المغلقة (closures) بشكل مختصر؟",["{ }","lambda","func()"]],
+["أي نوع بيانات يخزن مجموعة مرتبة من العناصر؟",["Array","Set","Dictionary فقط"]],
+["أي نوع بيانات يخزن عناصر فريدة وغير مرتبة؟",["Set","Array","List"]],
+["ما الصياغة المستخدمة للتكرار على عناصر مجموعة؟",["for-in","foreach","loop"]],
+["ما الكلمة المستخدمة لتعريف تعداد (enum)؟",["enum","case فقط","type"]],
+["ما اسم أداة إدارة الاعتماديات الرسمية لمشاريع Swift؟",["Swift Package Manager","npm","pip"]],
+]},
+{id:'kotlin', name:'Kotlin', ext:'Main.kt', color:'#7F52FF', q:[
+["أي شركة طورت لغة Kotlin؟",["JetBrains","Google","Oracle"]],
+["على أي منصة تعمل Kotlin بشكل أساسي؟",["JVM",".NET","V8"]],
+["ما الكلمة المستخدمة لتعريف متغير قابل للتغيير؟",["var","let","const"]],
+["ما الكلمة المستخدمة لتعريف قيمة غير قابلة للتغيير (immutable)؟",["val","var","const"]],
+["أي دالة تستخدم للطباعة؟",["println()","print_line()","echo()"]],
+["تُستخدم Kotlin رسمياً بشكل أساسي لتطوير؟",["تطبيقات أندرويد","تطبيقات iOS","تطبيقات سطح مكتب فقط"]],
+["أي رمز يستخدم للتعامل الآمن مع القيم القابلة لأن تكون null؟",["?","!","&"]],
+["ما الكلمة المستخدمة لتعريف دالة؟",["fun","func","def"]],
+["ما الكلمة المستخدمة لتعريف كلاس بيانات مختصر يولّد equals وtoString تلقائياً؟",["data class","struct","record فقط"]],
+["أي عامل يستدعي دالة فقط إذا كانت القيمة ليست null؟",["?.","!!","??"]],
+["أي عامل يفرض فك التغليف حتى لو كانت القيمة null (خطر)؟",["!!","?.","??"]],
+["هل الكلاسات في Kotlin قابلة للوراثة افتراضياً؟",["لا، هي نهائية (final) افتراضياً","نعم دائماً","فقط الكلاسات العامة"]],
+["ما الكلمة التي تسمح بوراثة الكلاس؟",["open","public","extends"]],
+["ما الكلمة المستخدمة لتعريف كائن وحيد (Singleton) مباشرة؟",["object","singleton","static"]],
+["ما هيكل التحكم الذي يحل محل switch بمرونة أكبر في Kotlin؟",["when","switch","match"]],
+["كيف تُعرّف دالة امتداد تضيف سلوكاً لنوع موجود؟",["fun Type.name()","extend fun","add fun"]],
+["ما البنية المستخدمة للتعامل مع الاستثناءات؟",["try/catch","try/except","catch/error"]],
+["ما أداة البناء الشائعة لمشاريع Kotlin/أندرويد؟",["Gradle","npm","pip"]],
+["ما الكلمة المستخدمة لتعريف واجهة (interface)؟",["interface","protocol","abstract"]],
+["ما الميزة المشهورة التي تسمح بكتابة آخر باراميتر دالة ككتلة خارج الأقواس؟",["trailing lambda","closure block","func block"]],
+]},
+{id:'go', name:'Go', ext:'main.go', color:'#00ADD8', q:[
+["أي شركة طورت لغة Go؟",["Google","Microsoft","Facebook"]],
+["ما الكلمة المستخدمة لتعريف دالة؟",["func","def","function"]],
+["ما الدالة التي تمثل نقطة بداية برنامج Go؟",["main()","start()","init() فقط"]],
+["أي دالة تستخدم للطباعة؟",["fmt.Println()","print()","console.log()"]],
+["تشتهر Go بدعمها القوي لـ؟",["البرمجة المتزامنة (Concurrency)","الذكاء الاصطناعي فقط","تطوير الواجهات فقط"]],
+["ما الكلمة المستخدمة لتشغيل دالة بشكل متزامن (goroutine)؟",["go","async","thread"]],
+["أي هيكل بيانات يستخدم للتواصل بين الـ goroutines؟",["channel","queue فقط","pipe فقط"]],
+["ما الكلمة المستخدمة لتعريف بنية بيانات مخصصة (تشبه الكلاس)؟",["struct","class","object"]],
+["ماذا لا تدعم لغة Go؟",["الوراثة الكلاسيكية للكلاسات","الدوال","المصفوفات"]],
+["ما الصياغة المستخدمة لتعريف حزمة رئيسية قابلة للتشغيل؟",["package main","package app","package run"]],
+["كيف تتعامل Go مع الأخطاء بدلاً من try/catch التقليدي؟",["بإرجاع قيمة error","try/catch","throw/catch"]],
+["أي أمر يشغل برنامج Go مباشرة دون بناء ملف تنفيذي منفصل؟",["go run","go start","go exec"]],
+["أي أمر يبني ملفاً تنفيذياً من كود Go؟",["go build","go compile","go make"]],
+["ما الكلمة المستخدمة لتعريف واجهة (interface)؟",["interface","protocol","abstract"]],
+["هل Go لغة مفسرة أم مترجمة؟",["مترجمة (compiled)","مفسرة","كلاهما بالتساوي"]],
+["أي رمز يشير إلى إرسال أو استقبال بيانات عبر channel؟",["<-","->","=>"]],
+["ما الكلمة المستخدمة لتأجيل تنفيذ دالة حتى نهاية الدالة المحيطة بها؟",["defer","delay","later"]],
+["ما اسم أداة إدارة الحزم/الاعتماديات الرسمية الحديثة في Go؟",["Go Modules","npm","pip"]],
+["أي نوع بيانات يمثل مصفوفة ديناميكية الحجم في Go؟",["slice","array فقط","vector"]],
+["ما الصياغة التي تعلن متغيراً مع استنتاج النوع تلقائياً؟",[":=","var فقط","let"]],
+]},
+{id:'rust', name:'Rust', ext:'main.rs', color:'#DEA584', q:[
+["أي جهة طورت لغة Rust في الأصل؟",["Mozilla","Google","Microsoft"]],
+["تشتهر Rust بضمان الأمان في التعامل مع؟",["الذاكرة","الشبكة فقط","قواعد البيانات فقط"]],
+["ما الكلمة المستخدمة لتعريف متغير؟",["let","var","def"]],
+["ما الكلمة التي تجعل المتغير قابلاً للتغيير صراحة؟",["mut","var","mutable فقط"]],
+["ما الدالة التي تمثل نقطة بداية برنامج Rust؟",["main()","start()","init()"]],
+["أي ماكرو يستخدم للطباعة مع سطر جديد؟",["println!()","print()!","echo!()"]],
+["ما المفهوم الفريد في Rust الذي يمنع الوصول غير الآمن للذاكرة؟",["Ownership (الملكية)","Garbage Collection","Reference Counting فقط"]],
+["ما الكلمة المستخدمة لتعريف دالة؟",["fn","func","def"]],
+["أي هيكل بيانات يستخدم بدلاً من الكلاسات التقليدية؟",["struct","class","object"]],
+["أي نوع بيانات يمثل نتيجة قد تنجح أو تفشل؟",["Result","Option فقط","Maybe"]],
+["أي نوع بيانات يمثل قيمة قد تكون موجودة أو لا (بدلاً من null)؟",["Option","Result فقط","Nullable"]],
+["ما اسم أداة إدارة الحزم والبناء الرسمية في Rust؟",["Cargo","npm","pip"]],
+["ما الكلمة المستخدمة لتعريف سمة (trait) تشبه الواجهة؟",["trait","interface","protocol"]],
+["هل تستخدم Rust جامع قمامة (Garbage Collector)؟",["لا، تعتمد على نظام الملكية بدلاً من ذلك","نعم دائماً","نعم لكنه اختياري"]],
+["ما الكلمة المستخدمة لمطابقة الأنماط (pattern matching)؟",["match","switch","when"]],
+["أي رمز يشير لاستعارة مرجع لمتغير بدلاً من نقل ملكيته؟",["&","*","#"]],
+["ما امتداد ملفات الكود المصدري في Rust؟",[".rs",".rust",".rt"]],
+["ما الكلمة المستخدمة لتعريف تعداد (enum) قوي في Rust؟",["enum","union","variant فقط"]],
+["ما العامل الشائع لتبسيط انتشار الأخطاء القابلة للاسترداد بعد استدعاء يعيد Result؟",["?","try/catch","throw"]],
+["الكود المكتوب بلغة Rust يُترجم في النهاية إلى؟",["كود آلة عبر LLVM","بايت كود JVM","كود يفسَّر مباشرة فقط"]],
+]},
+{id:'ts', name:'TypeScript', ext:'app.ts', color:'#3178C6', q:[
+["أي شركة طورت TypeScript؟",["Microsoft","Google","Facebook"]],
+["TypeScript هي في الأساس؟",["JavaScript مع أنواع بيانات ثابتة","لغة منفصلة تماماً عن JS","بديل لـ HTML"]],
+["ما امتداد ملفات TypeScript؟",[".ts",".tjs",".tsx فقط"]],
+["أي أمر يترجم كود TypeScript إلى JavaScript؟",["tsc","tsjs","compile-ts"]],
+["كيف تحدد نوع متغير على أنه نصي؟",[": string",": str","<string>"]],
+["ما الكلمة المستخدمة لتعريف واجهة تصف شكل كائن؟",["interface","struct","shape"]],
+["أي نوع يمثل عدم تحديد نوع بيانات معين (يقبل أي شيء)؟",["any","unknown فقط","void"]],
+["أي نوع يمثل عدم إرجاع دالة لأي قيمة؟",["void","null","undefined فقط"]],
+["أي رمز يجعل خاصية داخل واجهة اختيارية؟",["?","!","&"]],
+["ما الكلمة المستخدمة لتعريف اسم بديل لنوع بيانات (type alias)؟",["type","alias","typedef"]],
+["ما الكلمة المستخدمة لتعريف تعداد (enum)؟",["enum","set","list"]],
+["أي ميزة تسمح بكتابة أكواد تعمل مع أنواع بيانات متعددة بأمان؟",["Generics","Templates فقط","Macros"]],
+["أي نوع أكثر أماناً من any لأنه يتطلب فحصاً قبل الاستخدام؟",["unknown","never","object فقط"]],
+["ما الكلمة المستخدمة لجعل كلاس يطبّق واجهة معينة؟",["implements","extends فقط","uses"]],
+["كيف تكتب نوع مصفوفة من الأرقام؟",["number[]","array(number)","list<number> فقط"]],
+["ما اسم ملف الإعداد الذي يحدد قواعد ترجمة TypeScript؟",["tsconfig.json","package.json فقط","babel.config.js فقط"]],
+["هل يحتاج المتصفح دعماً خاصاً لتشغيل TypeScript مباشرة؟",["لا، تُترجم إلى JavaScript أولاً","نعم يحتاج متصفح خاص","تعمل كملف تنفيذي مباشرة"]],
+["أي رمز يجمع بين عدة أنواع محتملة لمتغير (union type)؟",["|","&","+"]],
+["أي رمز يدمج عدة أنواع في نوع واحد (intersection type)؟",["&","|","+"]],
+["أي نوع يمثل قيمة لا يمكن أن تحدث أبداً؟",["never","void فقط","null"]],
+]},
+{id:'sql', name:'SQL', ext:'query.sql', color:'#4479A1', q:[
+["اختصار SQL يعني؟",["Structured Query Language","Simple Query Language","Sequential Query Logic"]],
+["أي جملة تستخدم لاسترجاع بيانات من جدول؟",["SELECT","GET","FETCH"]],
+["أي جملة تستخدم لإضافة صف بيانات جديد؟",["INSERT","ADD","CREATE"]],
+["أي جملة تستخدم لتعديل بيانات موجودة؟",["UPDATE","MODIFY","CHANGE"]],
+["أي جملة تستخدم لحذف صفوف من جدول؟",["DELETE","REMOVE","DROP فقط"]],
+["أي جملة تحذف الجدول بالكامل من قاعدة البيانات؟",["DROP TABLE","DELETE TABLE","REMOVE TABLE"]],
+["ما الكلمة المستخدمة لتصفية النتائج بشرط معين؟",["WHERE","FILTER","IF"]],
+["ما الكلمة المستخدمة لترتيب النتائج؟",["ORDER BY","SORT BY","ARRANGE BY"]],
+["ما الكلمة المستخدمة لتجميع الصفوف حسب قيمة معينة؟",["GROUP BY","GATHER BY","COLLECT BY"]],
+["أي دالة تحسب عدد الصفوف؟",["COUNT()","SUM()","TOTAL()"]],
+["أي نوع ربط (JOIN) يعيد فقط الصفوف المتطابقة في الجدولين؟",["INNER JOIN","LEFT JOIN","FULL JOIN"]],
+["أي نوع ربط يعيد كل صفوف الجدول الأيسر حتى مع عدم وجود تطابق؟",["LEFT JOIN","INNER JOIN","RIGHT JOIN فقط"]],
+["ما الجملة المستخدمة لإنشاء جدول جديد؟",["CREATE TABLE","MAKE TABLE","NEW TABLE"]],
+["أي قيد يضمن عدم تكرار قيمة في عمود؟",["UNIQUE","PRIMARY فقط","NOT NULL فقط"]],
+["أي قيد يحدد المفتاح الأساسي لجدول؟",["PRIMARY KEY","MAIN KEY","UNIQUE KEY فقط"]],
+["أي قيد يربط عمود بجدول آخر كمرجع؟",["FOREIGN KEY","LINK KEY","REF KEY"]],
+["ما الكلمة المستخدمة لتصفية النتائج بعد استخدام GROUP BY؟",["HAVING","WHERE فقط","FILTER"]],
+["أي دالة تعيد القيمة العظمى في عمود؟",["MAX()","TOP()","HIGH()"]],
+["ما الكلمة المستخدمة لدمج نتيجتي استعلامين مع إزالة التكرار؟",["UNION","MERGE","COMBINE"]],
+["أي جملة تستخدم لتعديل بنية جدول موجود مثل إضافة عمود؟",["ALTER TABLE","MODIFY TABLE","CHANGE TABLE"]],
+]},
+{id:'r', name:'R', ext:'script.R', color:'#276DC3', q:[
+["تُستخدم لغة R أساساً في؟",["التحليل الإحصائي وعلم البيانات","تطوير تطبيقات الموبايل","تطوير الألعاب"]],
+["ما العامل الشائع للتعيين في R (بديل لـ =)؟",["<-",":=","-> فقط"]],
+["أي دالة تستخدم للطباعة؟",["print()","echo()","display()"]],
+["ما هيكل البيانات الأساسي الذي يخزن قيماً من نفس النوع بترتيب؟",["vector","list فقط","frame"]],
+["أي هيكل بيانات يشبه الجدول ويخزن أعمدة قد تختلف أنواعها؟",["data frame","matrix فقط","array فقط"]],
+["أي دالة تنشئ متجهاً (vector) من عدة عناصر؟",["c()","vec()","array()"]],
+["أي دالة تعيد عدد عناصر متجه أو طول قائمة؟",["length()","len()","count()"]],
+["ما اسم بيئة التطوير الشهيرة المخصصة للغة R؟",["RStudio","PyCharm","Eclipse فقط"]],
+["أي مكتبة شهيرة في R تستخدم لإنشاء رسوم بيانية؟",["ggplot2","matplotlib","seaborn"]],
+["أي دالة تستورد بيانات من ملف CSV؟",["read.csv()","load.csv()","import.csv()"]],
+["ما الرمز المستخدم للتعليقات في R؟",["#","//","/* */"]],
+["أي دالة تعرض ملخصاً إحصائياً لمجموعة بيانات؟",["summary()","stats()","describe() فقط"]],
+["أي نوع بيانات يمثل قيمة منطقية في R؟",["logical (TRUE/FALSE)","boolean فقط","bit"]],
+["أي دالة تستخدم لتثبيت حزمة جديدة في R؟",["install.packages()","add.package()","get.package()"]],
+["أي دالة تحمّل مكتبة مثبتة مسبقاً لاستخدامها في الجلسة الحالية؟",["library()","import()","require.load()"]],
+["أي نوع بيانات يمثل فئات مسماة ذات مستويات محددة؟",["factor","category فقط","enum"]],
+["أي دالة تحسب القيمة المتوسطة (mean) لمجموعة أرقام؟",["mean()","avg()","average()"]],
+["أي دالة تطبق دالة أخرى على كل عنصر في قائمة أو متجه؟",["sapply()","mapAll()","eachApply()"]],
+["ما رمز القيمة المفقودة الشهير في R؟",["NA","NULL فقط","NaN فقط"]],
+["أي عامل يستخدم لاختيار عمود من data frame بالاسم؟",["$",".","#"]],
+]},
+{id:'dart', name:'Dart', ext:'main.dart', color:'#0175C2', q:[
+["أي شركة طورت لغة Dart؟",["Google","Facebook","Apple"]],
+["Dart هي اللغة الأساسية لإطار العمل؟",["Flutter","React Native","SwiftUI"]],
+["ما الكلمة المستخدمة لتعريف متغير؟",["var","let","define"]],
+["ما الكلمة التي تعرّف قيمة ثابتة تُحسب وقت الترجمة؟",["const","final فقط","static"]],
+["ما الكلمة التي تعرّف قيمة ثابتة تُحسب وقت التشغيل ولا تتغير بعدها؟",["final","const فقط","var"]],
+["أي دالة تستخدم للطباعة؟",["print()","echo()","log() فقط"]],
+["ما الدالة التي تمثل نقطة بداية البرنامج؟",["main()","start()","init()"]],
+["أي رمز يستخدم للإشارة الآمنة لقيمة قد تكون null؟",["?","!","&"]],
+["أي رمز يستخدم لفرض عدم كون القيمة null؟",["!","?","&&"]],
+["ما الكلمة المستخدمة لتعريف كلاس؟",["class","struct","object"]],
+["ما الكلمة المستخدمة للوراثة في Dart؟",["extends","implements فقط","inherits"]],
+["ما الكلمة المستخدمة لتطبيق واجهة (interface) دون وراثة تنفيذها؟",["implements","extends فقط","uses"]],
+["Dart لغة؟",["تدعم الترجمة والتفسير معاً","مفسرة فقط","مترجمة فقط"]],
+["أي عامل تعيين يمنح قيمة فقط إذا كان المتغير null حالياً؟",["??=","=","?:"]],
+["أي widget أساسي في Flutter يمثل واجهة ثابتة لا تتغير؟",["StatelessWidget","StatefulWidget فقط","BuildWidget"]],
+["أي widget في Flutter يحتفظ بحالة قابلة للتغيير؟",["StatefulWidget","StatelessWidget فقط","DynamicWidget"]],
+["ما الكلمة المستخدمة لتنفيذ كود بشكل غير متزامن في Dart؟",["async/await","thread/wait","sync/run"]],
+["أي هيكل بيانات يخزن أزواج مفتاح-قيمة في Dart؟",["Map","Dictionary فقط","HashTable فقط"]],
+["ما الأمر المستخدم لإنشاء مشروع Flutter جديد؟",["flutter create","flutter new","flutter init"]],
+["ما امتداد ملفات كود Dart؟",[".dart",".dt",".dar"]],
+]},
+{id:'scala', name:'Scala', ext:'Main.scala', color:'#DC322F', q:[
+["تعمل لغة Scala بشكل أساسي على منصة؟",["JVM",".NET","V8"]],
+["تجمع Scala بين نمطي البرمجة؟",["الكائنية والوظيفية","الكائنية والإجرائية فقط","الوظيفية والتجميعية فقط"]],
+["ما الكلمة المستخدمة لتعريف قيمة غير قابلة للتغيير؟",["val","var","const"]],
+["ما الكلمة المستخدمة لتعريف متغير قابل للتغيير؟",["var","val","def"]],
+["ما الكلمة المستخدمة لتعريف دالة في Scala؟",["def","func","function"]],
+["ما الكلمة المستخدمة لتعريف كائن وحيد (Singleton) مباشرة؟",["object","singleton","static"]],
+["ما هيكل البيانات الثابت الشائع في البرمجة الوظيفية بـ Scala؟",["List (غير قابلة للتغيير)","ArrayList","MutableArray"]],
+["ما الكلمة المستخدمة لتعريف كلاس بيانات مختصر يولّد الدوال تلقائياً؟",["case class","data class","record فقط"]],
+["ما أداة مطابقة الأنماط القوية في Scala؟",["match","switch","when"]],
+["ما الكلمة المستخدمة لتعريف سمة تجمع بين مزايا الواجهة والكلاس المجرد؟",["trait","interface فقط","protocol"]],
+["أي دالة تستخدم للطباعة؟",["println()","print_line()","echo()"]],
+["ما أداة البناء الشائعة لمشاريع Scala؟",["sbt","Gradle فقط","Maven فقط"]],
+["أي نوع بيانات يمثل قيمة قد توجد أو لا بدلاً من null؟",["Option","Maybe فقط","Nullable"]],
+["ما اسم إطار المعالجة الموزعة الشهير المكتوب أساساً بـ Scala؟",["Apache Spark","Hadoop MapReduce","Apache Flink فقط"]],
+["هل Scala متوافقة مع مكتبات جافا؟",["نعم، تعمل بالتوافق الكامل مع JVM وJava","لا إطلاقاً","جزئياً فقط عبر محول خاص"]],
+["ما الكلمة المستخدمة للوراثة من كلاس في Scala؟",["extends","implements فقط","inherits"]],
+["ما الرمز المستخدم لتمثيل دالة مجهولة (lambda)؟",["=>","-> فقط","::"]],
+["ما الكلمة المستخدمة لتعريف تعدادات في النسخ الحديثة من Scala؟",["enum","case فقط","union"]],
+["ما نوع المجموعة الذي يمثل قيماً فريدة غير مرتبة في مكتبة Scala القياسية؟",["Set","List فقط","Array فقط"]],
+["ما امتداد ملفات الكود المصدري في Scala؟",[".scala",".sc فقط",".sl"]],
+]},
+{id:'perl', name:'Perl', ext:'script.pl', color:'#39457E', q:[
+["من صمم لغة Perl؟",["لاري وول","جايدو فان روسوم","دينس ريتشي"]],
+["أي رمز يسبق أسماء المتغيرات العددية أو النصية في Perl؟",["$","@","%"]],
+["أي رمز يسبق أسماء المصفوفات في Perl؟",["@","$","%"]],
+["أي رمز يسبق أسماء الجداول التجزئية (hashes)؟",["%","$","@"]],
+["أي بنية تستخدم للطباعة؟",["print","echo","display"]],
+["اشتهرت Perl تاريخياً بقوتها في؟",["معالجة النصوص والتعبيرات النمطية","تطوير الألعاب","تطبيقات الموبايل"]],
+["ما الرمز المستخدم لإنهاء الجملة في Perl؟",[";",".",":"]],
+["ما الكلمة المستخدمة لتعريف دالة (subroutine)؟",["sub","def","function"]],
+["ما المتغير الخاص الذي يمثل القيمة الافتراضية الحالية؟",["$_","$this","$line"]],
+["أي عامل يستخدم لمطابقة تعبير نمطي (regex)؟",["=~","==","like"]],
+["ما الكلمة المستخدمة لاستيراد وحدة (module)؟",["use","import","require فقط"]],
+["أي دالة تحسب طول مصفوفة أو نص؟",["scalar(@array) أو length()","len()","count()"]],
+["كيف تكتب شرطاً بأسلوب لاحق (statement modifier) بعد الجملة مباشرة؟",["if بعد الجملة مباشرة","unless فقط بشكل حصري","when فقط"]],
+["ما اسم الأرشيف الرسمي لمكتبات ووحدات Perl القابلة للتنزيل؟",["CPAN","PyPI","npm"]],
+["ما امتداد ملفات كود Perl الشائع؟",[".pl",".prl",".per"]],
+["ما الأسلوب الحديث للتعامل مع الأخطاء في Perl يشبه try/catch؟",["eval/die أو Try::Tiny","try/catch مباشرة فقط","catch/throw فقط"]],
+["أي عامل يستخدم لتكرار سلسلة نصية عدة مرات؟",["x","repeat","times"]],
+["أي دالة تدمج عناصر مصفوفة في نص واحد بفاصل محدد؟",["join()","concat()","merge()"]],
+["أي دالة تقسم نصاً إلى مصفوفة حسب فاصل معين؟",["split()","divide()","break()"]],
+["ما الممارسة الجيدة التي تُفعّل التحذيرات الصارمة في بداية سكربت Perl؟",["use strict; use warnings;","strict mode فقط","warn all"]],
+]},
+];
+
+/* ============================================================
+   حالة التطبيق
+   ============================================================ */
+let state = {
+  lang: null,
+  order: [],       // ترتيب الأسئلة (مؤشرات)
+  idx: 0,
+  score: 0,
+  streak: 0,
+  bestStreak: 0,
+  correctCount: 0,
+  timer: null,
+  timeLeft: 20,
+  QUESTION_TIME: 20,
+  soundOn: true,
+  answered: false,
+  wrongList: [],
+  responseTimes: [],
+  currentOptions: [] // {t, c} shuffled for current question
+};
+
+const sessionBoard = {}; // { langId: [scores...] } (يُعاد تعيينها عند تحديث الصفحة فقط)
+
+/* ============================================================
+   أدوات مساعدة
+   ============================================================ */
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function beep(type){
+  if(!state.soundOn) return;
+  try{
+    const ctx = beep.ctx || (beep.ctx = new (window.AudioContext||window.webkitAudioContext)());
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = 'sine';
+    if(type==='correct'){ o.frequency.value = 660; g.gain.value=.06; o.start(); o.frequency.exponentialRampToValueAtTime(990, ctx.currentTime+.12); }
+    else { o.frequency.value = 180; g.gain.value=.06; o.start(); o.frequency.exponentialRampToValueAtTime(90, ctx.currentTime+.18); }
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+.2);
+    o.stop(ctx.currentTime+.22);
+  }catch(e){}
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* ============================================================
+   الشاشة الرئيسية: بناء بطاقات اللغات
+   ============================================================ */
+const langGrid = document.getElementById('langGrid');
+LANGS.forEach(l=>{
+  const card = document.createElement('div');
+  card.className='lang-card';
+  card.style.setProperty('--card-color', l.color);
+  card.tabIndex = 0;
+  card.setAttribute('role','button');
+  card.innerHTML = `
+    <span class="best mono" id="best-${l.id}"></span>
+    <div class="file mono">&lt;<b>${l.ext}</b>&gt;</div>
+    <div class="name">${l.name}</div>
+    <div class="count mono">20 سؤال</div>
+  `;
+  card.addEventListener('click', ()=>startQuiz(l.id));
+  card.addEventListener('keydown', e=>{ if(e.key==='Enter') startQuiz(l.id); });
+  langGrid.appendChild(card);
+});
+
+function refreshBestBadges(){
+  LANGS.forEach(l=>{
+    const scores = sessionBoard[l.id];
+    const el = document.getElementById('best-'+l.id);
+    const card = el.closest('.lang-card');
+    if(scores && scores.length){
+      const best = Math.max(...scores.map(s=>s.score));
+      el.textContent = '⭐ '+best;
+      card.classList.add('has-best');
+    }
+  });
+}
+refreshBestBadges();
+
+/* زر تشغيل/كتم الصوت */
+const btnSound = document.getElementById('btnSound');
+btnSound.addEventListener('click', ()=>{
+  state.soundOn = !state.soundOn;
+  btnSound.textContent = state.soundOn ? '🔊 الصوت' : '🔇 الصوت';
+  if(state.soundOn) beep('correct');
+});
+
+/* أزرار اختيار وضع الاختبار (مدة المؤقت أو وضع تدريب بدون وقت) */
+document.querySelectorAll('.mode-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    state.QUESTION_TIME = parseInt(btn.dataset.time);
+  });
+});
+
+/* إحصائيات إجمالية عبر كل اللغات في هذه الجلسة */
+function updateOverallStats(){
+  const langIds = Object.keys(sessionBoard);
+  const box = document.getElementById('overallStats');
+  if(!langIds.length){ box.style.display='none'; return; }
+  let attempts=0, best=0, accSum=0;
+  langIds.forEach(id=>{
+    sessionBoard[id].forEach(r=>{
+      attempts++;
+      best = Math.max(best, r.score);
+      accSum += r.acc;
+    });
+  });
+  document.getElementById('ovAttempts').textContent = attempts;
+  document.getElementById('ovBest').textContent = best;
+  document.getElementById('ovLangs').textContent = langIds.length;
+  document.getElementById('ovAvg').textContent = Math.round(accSum/attempts)+'%';
+  box.style.display='grid';
+}
+
+/* ============================================================
+   بدء اختبار للغة معينة
+   ============================================================ */
+function startQuiz(langId){
+  const lang = LANGS.find(l=>l.id===langId);
+  state.lang = lang;
+  state.order = shuffle([...Array(lang.q.length).keys()]);
+  state.idx = 0;
+  state.score = 0;
+  state.streak = 0;
+  state.bestStreak = 0;
+  state.correctCount = 0;
+  state.wrongList = [];
+  state.responseTimes = [];
+
+  document.documentElement.style.setProperty('--card-color', lang.color);
+  document.getElementById('langTag').textContent = lang.name;
+  document.querySelectorAll('.qtag, .question-card, .pill, .option').forEach(()=>{});
+  document.querySelectorAll('*').forEach(()=>{}); // no-op safeguard
+  document.getElementById('screen-quiz').style.setProperty('--card-color', lang.color);
+
+  updateHUD();
+  showScreen('screen-quiz');
+  loadQuestion();
+}
+
+function updateHUD(){
+  document.getElementById('scoreVal').textContent = state.score;
+  document.getElementById('streakVal').textContent = state.streak;
+  document.getElementById('qIndexVal').textContent = (state.idx+1)+'/'+state.order.length;
+  document.getElementById('progressFill').style.width = (state.idx/state.order.length*100)+'%';
+}
+
+/* ============================================================
+   تحميل سؤال
+   ============================================================ */
+function loadQuestion(){
+  state.answered = false;
+  state.qStartTime = Date.now();
+  const qi = state.order[state.idx];
+  const [qtext, opts] = state.lang.q[qi];
+  const options = opts.map((t,i)=>({t, c: i===0}));
+  state.currentOptions = shuffle(options);
+
+  document.getElementById('questionText').textContent = qtext;
+  const wrap = document.getElementById('optionsWrap');
+  wrap.innerHTML = '';
+  const keys = ['1','2','3'];
+  state.currentOptions.forEach((opt, i)=>{
+    const div = document.createElement('div');
+    div.className='option';
+    const keySpan = document.createElement('span');
+    keySpan.className = 'key mono';
+    keySpan.textContent = keys[i];
+    const textSpan = document.createElement('span');
+    textSpan.className = 'opt-text';
+    textSpan.textContent = opt.t; // نص خام دائماً، حتى لو يحتوي < أو > (مثل <h1>) لا يُفسَّر كـ HTML
+    div.appendChild(keySpan);
+    div.appendChild(textSpan);
+    div.addEventListener('click', ()=>selectOption(i));
+    wrap.appendChild(div);
+  });
+
+  document.getElementById('btnNext').disabled = true;
+  document.getElementById('btnNext').textContent = (state.idx === state.order.length-1) ? 'عرض النتيجة' : 'السؤال التالي';
+  updateHUD();
+  startTimer();
+}
+
+function startTimer(){
+  clearInterval(state.timer);
+  const fill = document.getElementById('timerFill');
+  const num = document.getElementById('timerNum');
+
+  if(state.QUESTION_TIME === 0){
+    // وضع التدريب: بدون مؤقت إطلاقاً
+    state.timeLeft = 0;
+    fill.style.transition='none';
+    fill.style.width='100%';
+    fill.style.background='var(--accent)';
+    num.textContent='∞';
+    return;
+  }
+
+  state.timeLeft = state.QUESTION_TIME;
+  fill.style.transition = 'none';
+  fill.style.width='100%';
+  fill.style.background = 'var(--good)';
+  requestAnimationFrame(()=>{ fill.style.transition='width 1s linear, background .3s ease'; });
+  num.textContent = state.timeLeft;
+
+  state.timer = setInterval(()=>{
+    state.timeLeft--;
+    num.textContent = Math.max(state.timeLeft,0);
+    const pct = (state.timeLeft/state.QUESTION_TIME)*100;
+    fill.style.width = Math.max(pct,0)+'%';
+    if(state.timeLeft <= 6){ fill.style.background = 'var(--bad)'; }
+    else if(state.timeLeft <= 12){ fill.style.background = 'var(--gold)'; }
+    if(state.timeLeft<=0){
+      clearInterval(state.timer);
+      if(!state.answered) selectOption(-1); // انتهى الوقت بدون إجابة
+    }
+  },1000);
+}
+
+function selectOption(i){
+  if(state.answered) return;
+  state.answered = true;
+  clearInterval(state.timer);
+  const elapsed = (Date.now()-state.qStartTime)/1000;
+  state.responseTimes.push(elapsed);
+
+  const opts = document.querySelectorAll('.option');
+  const correctIdx = state.currentOptions.findIndex(o=>o.c);
+  const isCorrect = i===correctIdx;
+
+  opts.forEach((el,idx)=>{
+    el.classList.add('locked');
+    if(idx===correctIdx) el.classList.add('correct');
+    else if(idx===i) el.classList.add('wrong');
+    else el.classList.add('dim');
+  });
+
+  if(isCorrect){
+    state.streak++;
+    state.bestStreak = Math.max(state.bestStreak, state.streak);
+    state.correctCount++;
+    const timeBonus = Math.max(0, Math.round(state.timeLeft/2));
+    const streakBonus = state.streak>2 ? (state.streak-2)*2 : 0;
+    state.score += 10 + timeBonus + streakBonus;
+    beep('correct');
+  } else {
+    state.streak = 0;
+    state.wrongList.push({
+      q: state.lang.q[state.order[state.idx]][0],
+      correct: state.currentOptions[correctIdx].t
+    });
+    beep('wrong');
+  }
+  updateHUD();
+  document.getElementById('btnNext').disabled = false;
+}
+
+document.getElementById('optionsWrap').addEventListener('click', ()=>{});
+
+document.getElementById('btnNext').addEventListener('click', nextStep);
+document.addEventListener('keydown', (e)=>{
+  if(!document.getElementById('screen-quiz').classList.contains('active')) return;
+  if(['1','2','3'].includes(e.key) && !state.answered){
+    selectOption(parseInt(e.key)-1);
+  } else if((e.key==='Enter' || e.key===' ') && state.answered){
+    e.preventDefault();
+    nextStep();
+  }
+});
+
+function nextStep(){
+  if(!state.answered) return;
+  if(state.idx < state.order.length-1){
+    state.idx++;
+    loadQuestion();
+  } else {
+    finishQuiz();
+  }
+}
+
+document.getElementById('btnBack').addEventListener('click', ()=>{
+  clearInterval(state.timer);
+  showScreen('screen-home');
+});
+
+/* ============================================================
+   شاشة النتيجة
+   ============================================================ */
+function finishQuiz(){
+  clearInterval(state.timer);
+  const total = state.order.length;
+  const acc = Math.round((state.correctCount/total)*100);
+  const avgTime = state.responseTimes.length ? (state.responseTimes.reduce((a,b)=>a+b,0)/state.responseTimes.length) : 0;
+
+  // سجل في لوحة الجلسة
+  if(!sessionBoard[state.lang.id]) sessionBoard[state.lang.id]=[];
+  sessionBoard[state.lang.id].push({score: state.score, acc, date: Date.now()});
+  sessionBoard[state.lang.id].sort((a,b)=>b.score-a.score);
+  refreshBestBadges();
+  updateOverallStats();
+
+  document.getElementById('screen-result').style.setProperty('--card-color', state.lang.color);
+
+  let rank='مبتدئ', title='محاولة جيدة!';
+  if(acc>=90){ rank='خبير 🏆'; title='أداء استثنائي!'; }
+  else if(acc>=70){ rank='محترف 💪'; title='أحسنت صنعاً!'; }
+  else if(acc>=50){ rank='متمرّس 📘'; title='بداية موفقة!'; }
+  else { rank='مبتدئ 🌱'; title='استمر بالتمرين!'; }
+
+  document.getElementById('rankBadge').textContent = rank;
+  document.getElementById('finalScore').textContent = state.score;
+  document.getElementById('resultTitle').textContent = title;
+  document.getElementById('resultSub').textContent = `أنهيت اختبار ${state.lang.name} — ${state.correctCount} من ${total} إجابة صحيحة`;
+  document.getElementById('statCorrect').textContent = state.correctCount+'/'+total;
+  document.getElementById('statAcc').textContent = acc+'%';
+  document.getElementById('statStreak').textContent = state.bestStreak;
+  document.getElementById('statTime').textContent = avgTime.toFixed(1)+'s';
+
+  const reviewWrap = document.getElementById('reviewList');
+  const reviewItems = document.getElementById('reviewItems');
+  reviewItems.innerHTML='';
+  if(state.wrongList.length){
+    reviewWrap.style.display='block';
+    state.wrongList.forEach(w=>{
+      const div = document.createElement('div');
+      div.className='review-item';
+      const rq = document.createElement('div');
+      rq.className='rq';
+      rq.textContent = w.q;
+      const ra = document.createElement('div');
+      ra.className='ra';
+      ra.style.unicodeBidi = 'plaintext';
+      ra.textContent = '✓ الإجابة الصحيحة: '+w.correct;
+      div.appendChild(rq);
+      div.appendChild(ra);
+      reviewItems.appendChild(div);
+    });
+  } else {
+    reviewWrap.style.display='none';
+  }
+
+  document.getElementById('btnCert').style.display = acc>=90 ? 'inline-flex' : 'none';
+
+  const lbItems = document.getElementById('lbItems');
+  lbItems.innerHTML='';
+  const board = sessionBoard[state.lang.id].slice(0,5);
+  board.forEach((r,i)=>{
+    const row = document.createElement('div');
+    row.className='lb-row'+(r.score===state.score && r.date===sessionBoard[state.lang.id].find(x=>x.score===state.score)?.date ? ' me':'');
+    row.innerHTML = `<span class="lb-rank mono">#${i+1}</span><span>${state.lang.name}</span><span class="mono" style="color:var(--gold)">${r.score} نقطة</span>`;
+    lbItems.appendChild(row);
+  });
+
+  if(acc>=70) launchConfetti(state.lang.color);
+  showScreen('screen-result');
+}
+
+document.getElementById('btnRetry').addEventListener('click', ()=>startQuiz(state.lang.id));
+document.getElementById('btnOther').addEventListener('click', ()=>showScreen('screen-home'));
+document.getElementById('btnCert').addEventListener('click', showCertificate);
+
+document.getElementById('btnShare').addEventListener('click', ()=>{
+  const acc = document.getElementById('statAcc').textContent;
+  const txt = `حللت اختبار ${state.lang.name} في كود كويز! 🎯\nالنقاط: ${state.score} | الدقة: ${acc} | أفضل متتالية: ${state.bestStreak}\nمنظومة كود كويز التعليمية — أسدالدين صلاح وهبه`;
+  const btn = document.getElementById('btnShare');
+  const done = ()=>{ const old=btn.textContent; btn.textContent='✅ تم النسخ!'; setTimeout(()=>btn.textContent=old,1800); };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(done).catch(()=>fallbackCopy(txt,done));
+  } else { fallbackCopy(txt,done); }
+});
+function fallbackCopy(txt, cb){
+  const ta = document.createElement('textarea');
+  ta.value = txt; document.body.appendChild(ta); ta.select();
+  try{ document.execCommand('copy'); cb(); }catch(e){}
+  document.body.removeChild(ta);
+}
+
+function showCertificate(){
+  const name = 'أسدالدين صلاح وهبه';
+  alert(`🏆 شهادة إتمام\n\nتم إثبات إتقان لغة ${state.lang.name}\nبنسبة دقة ${document.getElementById('statAcc').textContent} ونقاط ${state.score}\n\nمنظومة كود كويز التعليمية — جميع الحقوق محفوظة لـ ${name}`);
+}
+
+/* ============================================================
+   احتفال بسيط بالكونفيتي عند نتيجة عالية
+   ============================================================ */
+function launchConfetti(color){
+  const colors = [color, '#f0b93d', '#3fd18b', '#58a6ff'];
+  for(let i=0;i<36;i++){
+    const el = document.createElement('div');
+    el.className='confetti';
+    const size = 6+Math.random()*6;
+    el.style.width = size+'px';
+    el.style.height = (size*0.4)+'px';
+    el.style.left = Math.random()*100+'vw';
+    el.style.background = colors[Math.floor(Math.random()*colors.length)];
+    el.style.opacity = 0.9;
+    document.body.appendChild(el);
+    const duration = 2200+Math.random()*1800;
+    const drift = (Math.random()-0.5)*200;
+    el.animate([
+      {transform:`translate(0,0) rotate(0deg)`, opacity:1},
+      {transform:`translate(${drift}px, 100vh) rotate(${360+Math.random()*360}deg)`, opacity:0.9}
+    ],{duration, easing:'cubic-bezier(.2,.6,.4,1)'});
+    setTimeout(()=>el.remove(), duration+50);
+  }
+}
+</script>
+</body>
+</html>
